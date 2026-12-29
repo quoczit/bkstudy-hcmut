@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Compass,
   ExternalLink,
   Plus,
   RotateCcw,
@@ -15,6 +16,7 @@ import {
   groupCoursesBySemester,
   type EffectiveMajorContext,
 } from '../data/hcmutCurriculum';
+import { getMajorVisual } from '../data/majorVisuals';
 
 interface CoursesViewProps {
   state: AppState;
@@ -211,6 +213,11 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
     setShowModal(false);
   };
 
+  const majorVisual = useMemo(
+    () => getMajorVisual(majorContext.facultyId, majorContext.majorName),
+    [majorContext.facultyId, majorContext.majorName]
+  );
+
   const renderCourseCard = (course: Course) => (
     <div
       key={course.id}
@@ -251,71 +258,85 @@ export const CoursesView: React.FC<CoursesViewProps> = ({
 
   return (
     <div className="space-y-8">
-      {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-neutral-200/80 dark:border-neutral-800">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500">
-            <span>{majorContext.facultyName}</span>
-            {majorContext.yearLabel && (
-              <>
-                <span>·</span>
-                <span>CTĐT tham khảo {majorContext.yearLabel}</span>
-              </>
-            )}
-            {majorContext.pdfUrl && (
-              <>
-                <span>·</span>
-                <a
-                  href={majorContext.pdfUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[#0B4EA2] dark:text-sky-400 hover:underline inline-flex items-center gap-0.5"
-                >
-                  File CTĐT gốc <ExternalLink className="w-3 h-3" />
-                </a>
-              </>
-            )}
-          </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1B18] dark:text-white mt-1">
-            {majorContext.isUndeclared ? `Định hướng: ${majorContext.majorName}` : majorContext.majorName}
-          </h1>
-          <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-            Tự do chọn thêm hoặc xóa môn ở từng học kỳ theo đúng lịch đăng ký môn học của bạn.
-          </p>
+      {/* Editorial Header With Major Photograph */}
+      <header className="studio-card rounded-2xl overflow-hidden flex flex-col md:flex-row md:items-stretch justify-between">
+        <div className="relative md:w-56 lg:w-64 min-h-[140px] shrink-0 overflow-hidden">
+          <img
+            src={majorVisual.image}
+            alt={majorContext.majorName}
+            className="absolute inset-0 w-full h-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent" />
+          <span className="absolute bottom-3 left-3 px-2.5 py-0.5 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-[10.5px] font-medium text-white">
+            {majorVisual.category}
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {majorContext.isUndeclared && (
+        <div className="flex-1 p-5 sm:p-6 flex flex-col justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#7A756A] dark:text-neutral-400">
+              <span>{majorContext.facultyName}</span>
+              {majorContext.yearLabel && (
+                <>
+                  <span>·</span>
+                  <span>CTĐT tham khảo {majorContext.yearLabel}</span>
+                </>
+              )}
+              {majorContext.pdfUrl && (
+                <>
+                  <span>·</span>
+                  <a
+                    href={majorContext.pdfUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[#0B4EA2] dark:text-sky-400 hover:underline inline-flex items-center gap-0.5"
+                  >
+                    File CTĐT gốc <ExternalLink className="w-3 h-3" />
+                  </a>
+                </>
+              )}
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#1C1B18] dark:text-white mt-1">
+              {majorContext.isUndeclared ? `Định hướng: ${majorContext.majorName}` : majorContext.majorName}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#666157] dark:text-neutral-400 mt-1">
+              Tự do chọn thêm hoặc xóa môn ở từng học kỳ theo đúng lịch đăng ký môn học của bạn.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={onChangeTargetMajor}
-              className="px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:border-[#0B4EA2] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E6E1D6] dark:border-neutral-800 bg-[#FAF8F4] dark:bg-neutral-900 text-xs font-medium text-[#1C1B18] dark:text-neutral-200 hover:border-[#0B4EA2] cursor-pointer"
             >
-              Đổi ngành định hướng
+              <Compass className="w-3.5 h-3.5 text-[#0B4EA2] dark:text-sky-400" />
+              {majorContext.isUndeclared ? 'Đổi ngành định hướng' : 'Khám phá / Đổi ngành'}
             </button>
-          )}
-          {isPlanCustomized && (
+            {isPlanCustomized && (
+              <button
+                onClick={() => {
+                  if (window.confirm('Khôi phục danh sách môn học theo Chương trình đào tạo tham khảo ban đầu?')) {
+                    setLastDeleted(null);
+                    onResetPlan();
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E6E1D6] dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs font-medium text-[#666157] dark:text-neutral-300 hover:border-neutral-400 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Khôi phục CTĐT gợi ý
+              </button>
+            )}
             <button
-              onClick={() => {
-                if (window.confirm('Khôi phục danh sách môn học theo Chương trình đào tạo tham khảo ban đầu?')) {
-                  setLastDeleted(null);
-                  onResetPlan();
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:border-neutral-400 cursor-pointer"
+              onClick={() =>
+                openModalForSemester(typeof selectedSemester === 'number' ? selectedSemester : 1)
+              }
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B4EA2] hover:bg-[#093f85] text-white text-xs font-medium transition-colors cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Khôi phục CTĐT gợi ý
+              <Plus className="w-3.5 h-3.5" />
+              Thêm môn học
             </button>
-          )}
-          <button
-            onClick={() =>
-              openModalForSemester(typeof selectedSemester === 'number' ? selectedSemester : 1)
-            }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0B4EA2] hover:bg-[#093f85] text-white text-xs font-medium transition-colors cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Thêm môn học
-          </button>
+          </div>
         </div>
       </header>
 

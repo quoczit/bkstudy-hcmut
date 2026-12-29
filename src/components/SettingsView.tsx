@@ -3,8 +3,10 @@ import { Cloud, CloudOff, Loader2, LogOut } from 'lucide-react';
 import type { AppState, StudentUser } from '../types';
 import {
   HCMUT_FACULTIES,
+  UNDECLARED_MAJOR,
   validateHcmutMssv,
 } from '../data/hcmutFaculties';
+import { getMajorVisual } from '../data/majorVisuals';
 import { supabase } from '../utils/supabaseClient';
 import { translateAuthError } from '../utils/cloudSync';
 
@@ -55,6 +57,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const selectedFaculty = useMemo(
     () => HCMUT_FACULTIES.find((f) => f.id === facultyId) || HCMUT_FACULTIES[0],
     [facultyId]
+  );
+
+  const selectedMajorVisual = useMemo(
+    () => getMajorVisual(selectedFaculty.id, major),
+    [selectedFaculty.id, major]
   );
 
   const handleFacultyChange = (newFacId: string) => {
@@ -264,6 +271,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+
+        {/* Live Editorial Major Illustration Preview */}
+        <div className="relative rounded-xl overflow-hidden border border-[#E6E1D6] dark:border-neutral-800 h-32">
+          <img
+            src={selectedMajorVisual.image}
+            alt={major}
+            className="w-full h-full object-cover object-center"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0C1726]/88 via-[#0C1726]/35 to-transparent" />
+          <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[10.5px] uppercase tracking-wider font-semibold text-sky-200/90">
+                {selectedMajorVisual.category}
+              </div>
+              <div className="font-display text-sm font-bold text-white truncate">
+                {major === UNDECLARED_MAJOR
+                  ? `${selectedFaculty.name} (Chưa phân ngành)`
+                  : major}
+              </div>
+              <div className="text-[11px] text-white/80 truncate">
+                {selectedMajorVisual.tagline}
+              </div>
+            </div>
+            <span className="px-2 py-0.5 rounded bg-white/15 backdrop-blur-xs text-[10.5px] font-mono text-white shrink-0">
+              {selectedFaculty.code}
+            </span>
           </div>
         </div>
 

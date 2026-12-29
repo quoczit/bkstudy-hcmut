@@ -23,6 +23,7 @@ import type {
 } from './types';
 import { INITIAL_APP_STATE } from './data/seedData';
 import { getCoursesForMajor, resolveEffectiveMajor } from './data/hcmutCurriculum';
+import { HCMUT_FACULTIES, UNDECLARED_MAJOR } from './data/hcmutFaculties';
 import { clearAppState, loadAppState, saveAppState } from './utils/storage';
 import { supabase } from './utils/supabaseClient';
 import {
@@ -386,15 +387,32 @@ export function App() {
 
   const handleSelectTargetMajor = (majorName: string, targetFacId?: string) => {
     if (!state.user) return;
-    const nextUser: StudentUser = {
-      ...state.user,
-      targetMajor: majorName,
-      targetFacultyId: targetFacId || state.user.facultyId,
-    };
+    const resolvedFacId = targetFacId || state.user.facultyId;
+    const resolvedFac = HCMUT_FACULTIES.find((f) => f.id === resolvedFacId);
+    const isUndeclared = state.user.major === UNDECLARED_MAJOR;
+
+    const nextUser: StudentUser = isUndeclared
+      ? {
+          ...state.user,
+          targetMajor: majorName,
+          targetFacultyId: resolvedFacId,
+        }
+      : {
+          ...state.user,
+          facultyId: resolvedFacId,
+          facultyName: resolvedFac?.name || state.user.facultyName,
+          major: majorName,
+          targetMajor: undefined,
+          targetFacultyId: undefined,
+        };
 
     setState((prev) => ({
       ...prev,
       user: nextUser,
+      settings: {
+        ...prev.settings,
+        faculty: `${nextUser.facultyName} — ${nextUser.major}`,
+      },
     }));
     setPickingTargetMajor(false);
 
@@ -667,9 +685,10 @@ export function App() {
         >
           {mustPickFutureMajor ? (
             <FutureMajorPicker
-              facultyId={state.user.facultyId}
-              facultyName={state.user.facultyName}
-              currentTargetMajor={state.user.targetMajor}
+              facultyId={majorContext.facultyId || state.user.facultyId}
+              facultyName={majorContext.facultyName || state.user.facultyName}
+              isUndeclared={majorContext.isUndeclared}
+              currentTargetMajor={majorContext.majorName || state.user.targetMajor}
               onSelectTargetMajor={handleSelectTargetMajor}
               onCancel={
                 !majorContext.needsTargetSelection
